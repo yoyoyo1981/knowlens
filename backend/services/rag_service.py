@@ -149,11 +149,12 @@ class RAGService:
                 model=self.embedding_model
             )
             # HuggingFaceのレスポンスは2次元配列の場合があるため、フラット化
+            # また、numpy float32をPython floatに変換（ChromaDB互換性のため）
             if isinstance(response, list) and len(response) > 0:
                 if isinstance(response[0], list):
-                    return response[0]
-                return response
-            return list(response)
+                    return [float(x) for x in response[0]]
+                return [float(x) for x in response]
+            return [float(x) for x in response]
 
         # OpenAI/Azure OpenAIの場合
         response = self.client.embeddings.create(
