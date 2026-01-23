@@ -86,17 +86,31 @@ export async function searchWeb(query: string, numResults: number = 5): Promise<
  * 質問に対する回答を取得（ナレッジベース + Webフォールバック）
  */
 export async function askQuestion(question: string, explainSimply: boolean = true): Promise<AskResponse> {
-  const response = await fetch(`${API_BASE_URL}/api/ask`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ question, explain_simply: explainSimply }),
-  })
+  const controller = new AbortController()
+  const timeoutId = setTimeout(() => controller.abort(), 60000) // 60秒タイムアウト
 
-  if (!response.ok) {
-    throw new Error(`Ask failed: ${response.statusText}`)
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/ask`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ question, explain_simply: explainSimply }),
+      signal: controller.signal,
+    })
+
+    clearTimeout(timeoutId)
+
+    if (!response.ok) {
+      throw new Error(`Ask failed: ${response.statusText}`)
+    }
+
+    return response.json()
+  } catch (error) {
+    clearTimeout(timeoutId)
+    if (error instanceof Error && error.name === 'AbortError') {
+      throw new Error('リクエストがタイムアウトしました。もう一度お試しください。')
+    }
+    throw error
   }
-
-  return response.json()
 }
 
 /**

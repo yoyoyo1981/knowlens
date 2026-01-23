@@ -30,6 +30,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return await signInWithGoogle()
     } catch (error) {
       console.error('Sign in error:', error)
+      throw error
     }
   }
 

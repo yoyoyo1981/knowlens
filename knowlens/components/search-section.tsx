@@ -2,17 +2,24 @@
 
 import { useState, useCallback } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
-import { Shield, Smartphone, Cloud, Users, LayoutGrid, Search, Sparkles, Command } from "lucide-react"
+import { Shield, Smartphone, Cloud, Users, LayoutGrid, Search, Sparkles, Command, Share2, MessageSquare, Zap, ShieldCheck, Monitor, Bot, Database, Globe } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 
 const filters = [
-  { id: "all", label: "すべて", icon: LayoutGrid, count: 156 },
+  { id: "all", label: "すべて", icon: LayoutGrid, count: 256 },
   { id: "entra", label: "Entra ID", icon: Shield, count: 42 },
   { id: "intune", label: "Intune", icon: Smartphone, count: 38 },
   { id: "azure", label: "Azure", icon: Cloud, count: 45 },
-  { id: "m365", label: "Microsoft 365", icon: Users, count: 31 },
+  { id: "m365", label: "Microsoft 365", icon: Users, count: 35 },
+  { id: "sharepoint", label: "SharePoint", icon: Share2, count: 28 },
+  { id: "teams", label: "Teams", icon: MessageSquare, count: 32 },
+  { id: "power", label: "Power Platform", icon: Zap, count: 24 },
+  { id: "defender", label: "Defender", icon: ShieldCheck, count: 22 },
+  { id: "windows", label: "Windows", icon: Monitor, count: 40 },
+  { id: "copilot", label: "Copilot", icon: Bot, count: 30 },
+  { id: "other", label: "その他", icon: Globe, count: 20 },
 ]
 
 const sortOptions = [

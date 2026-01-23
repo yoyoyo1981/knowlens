@@ -1,15 +1,17 @@
 "use client"
 
 import { useMemo, useState, useEffect, useCallback } from "react"
-import { useSearchParams } from "next/navigation"
+import { useSearchParams, useRouter } from "next/navigation"
 import Link from "next/link"
-import { MessageSquare, Eye, ThumbsUp, Clock, Tag, User, CheckCircle2, Loader2, Globe, Heart, BookMarked } from "lucide-react"
+import { MessageSquare, Eye, ThumbsUp, Clock, Tag, User, CheckCircle2, Loader2, Globe, Heart, BookMarked, ChevronLeft, ChevronRight } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { searchKnowledge, searchWeb, type SearchResult, type WebSearchResult } from "@/lib/api"
 import { useAuth } from "@/components/auth-provider"
 import { addFavorite, removeFavorite, isFavorite, addBookmark, removeBookmark, isBookmarked } from "@/lib/firestore"
+
+const ITEMS_PER_PAGE = 5
 
 // デフォルト表示用の静的データ
 const knowledgeItems = [
@@ -46,7 +48,7 @@ const knowledgeItems = [
     title: "条件付きアクセスポリシーの作成方法とベストプラクティス",
     excerpt:
       "ゼロトラストセキュリティの要となる条件付きアクセスの設定方法と、よくある設定ミスを防ぐためのベストプラクティスを紹介。",
-    tags: ["条件付きアクセス", "ゼロトラスト", "セキュリティ"],
+    tags: ["条件付きアクセス", "ゼロトラスト", "セキュリティ", "Entra ID"],
     author: "鈴木 一郎",
     date: "1日前",
     votes: 42,
@@ -82,6 +84,76 @@ const knowledgeItems = [
     isAnswered: true,
     difficulty: "初級",
   },
+  {
+    id: 6,
+    title: "SharePointサイトの作成と権限管理の基本",
+    excerpt:
+      "SharePoint Onlineでチームサイトやコミュニケーションサイトを作成し、適切な権限を設定する方法を解説します。",
+    tags: ["SharePoint", "権限管理", "サイト", "Microsoft 365"],
+    author: "伊藤 健太",
+    date: "4日前",
+    votes: 28,
+    views: 1420,
+    answers: 3,
+    isAnswered: true,
+    difficulty: "中級",
+  },
+  {
+    id: 7,
+    title: "Microsoft Teamsの効率的な会議設定とベストプラクティス",
+    excerpt:
+      "Teamsでのオンライン会議を効率化するための設定方法と、生産性を高めるためのベストプラクティスを紹介。",
+    tags: ["Teams", "会議", "コラボレーション", "生産性"],
+    author: "渡辺 由美",
+    date: "5日前",
+    votes: 35,
+    views: 1890,
+    answers: 4,
+    isAnswered: true,
+    difficulty: "初級",
+  },
+  {
+    id: 8,
+    title: "Power Automateで業務を自動化する入門ガイド",
+    excerpt:
+      "Power Automateを使って日常の業務プロセスを自動化する方法を、実践的な例を交えて解説します。",
+    tags: ["Power Platform", "Power Automate", "自動化", "ワークフロー"],
+    author: "小林 誠",
+    date: "6日前",
+    votes: 22,
+    views: 1100,
+    answers: 2,
+    isAnswered: true,
+    difficulty: "中級",
+  },
+  {
+    id: 9,
+    title: "Microsoft Defender for Endpointの導入と設定",
+    excerpt:
+      "エンタープライズ向けエンドポイントセキュリティソリューションであるDefender for Endpointの導入手順を解説。",
+    tags: ["Defender", "セキュリティ", "エンドポイント", "EDR"],
+    author: "松本 隆",
+    date: "1週間前",
+    votes: 19,
+    views: 980,
+    answers: 2,
+    isAnswered: true,
+    difficulty: "上級",
+  },
+  {
+    id: 10,
+    title: "Copilot for Microsoft 365の活用法と注意点",
+    excerpt:
+      "生成AIを活用したCopilot for Microsoft 365の効果的な使い方と、セキュリティ面での注意点を解説。",
+    tags: ["Copilot", "AI", "生成AI", "Microsoft 365"],
+    author: "加藤 美樹",
+    date: "1週間前",
+    votes: 45,
+    views: 2500,
+    answers: 6,
+    isAnswered: true,
+    difficulty: "中級",
+  },
 ]
 
 const difficultyStyles: Record<string, string> = {
@@ -93,17 +165,26 @@ const difficultyStyles: Record<string, string> = {
 // フィルターIDとタグのマッピング
 const filterTagMapping: Record<string, string[]> = {
   all: [],
-  entra: ["Entra ID", "Azure AD"],
-  intune: ["Intune", "デバイス管理", "MDM"],
-  azure: ["Azure", "リソースグループ"],
-  m365: ["Microsoft 365", "グループ"],
+  entra: ["Entra ID", "Azure AD", "条件付きアクセス", "ID管理"],
+  intune: ["Intune", "デバイス管理", "MDM", "エンドポイント"],
+  azure: ["Azure", "リソースグループ", "クラウド"],
+  m365: ["Microsoft 365", "M365", "Office"],
+  sharepoint: ["SharePoint", "ドキュメント管理", "サイト"],
+  teams: ["Teams", "チャット", "会議", "コラボレーション"],
+  power: ["Power Platform", "Power Apps", "Power Automate", "Power BI"],
+  defender: ["Defender", "セキュリティ", "脅威対策", "EDR"],
+  windows: ["Windows", "OS", "デスクトップ"],
+  copilot: ["Copilot", "AI", "生成AI"],
+  other: ["AWS", "Google Cloud", "GCP", "その他"],
 }
 
 export function KnowledgeList() {
   const searchParams = useSearchParams()
+  const router = useRouter()
   const searchQuery = searchParams.get("q") || ""
   const activeFilter = searchParams.get("filter") || "all"
   const activeSort = searchParams.get("sort") || "newest"
+  const currentPage = parseInt(searchParams.get("page") || "1", 10)
   const { user } = useAuth()
 
   // API検索の状態管理
@@ -214,42 +295,39 @@ export function KnowledgeList() {
       setHasSearched(true)
 
       try {
-        // まずナレッジベースを検索
-        const knowledgeResponse = await searchKnowledge(searchQuery, 10)
-        // 関連度でソート（高い順）
-        const sortedResults = (knowledgeResponse.results || []).sort((a, b) => {
-          const relevanceA = a.relevance || 0
-          const relevanceB = b.relevance || 0
-          return relevanceB - relevanceA
-        })
+        // 外部Web検索を優先的に実行
+        let webSearchResults: WebSearchResult[] = []
+        try {
+          const webResponse = await searchWeb(searchQuery, 8)
+          webSearchResults = webResponse.results || []
+        } catch (webErr) {
+          console.warn("Web search failed:", webErr)
+        }
 
-        // 関連度の閾値（30%以上を有効な結果とみなす）
-        const RELEVANCE_THRESHOLD = 0.3
-        // 最高関連度を取得
-        const maxRelevance = sortedResults.length > 0 ? (sortedResults[0].relevance || 0) : 0
-        // 閾値以上の結果のみをフィルタリング
-        const relevantResults = sortedResults.filter(r => (r.relevance || 0) >= RELEVANCE_THRESHOLD)
-
-        // ナレッジベースに有効な結果がない場合、Web検索を実行
-        if (relevantResults.length === 0 || maxRelevance < RELEVANCE_THRESHOLD) {
+        // Web検索の結果がある場合はそれを使用
+        if (webSearchResults.length > 0) {
+          setWebResults(webSearchResults)
           setApiResults([])
-          try {
-            const webResponse = await searchWeb(searchQuery, 5)
-            setWebResults(webResponse.results || [])
-          } catch (webErr) {
-            // Web検索が失敗しても続行
-            console.warn("Web search failed:", webErr)
-            setWebResults([])
-          }
         } else {
+          // Web検索の結果がない場合のみナレッジベースを検索
+          const knowledgeResponse = await searchKnowledge(searchQuery, 10)
+          const sortedResults = (knowledgeResponse.results || []).sort((a, b) => {
+            const relevanceA = a.relevance || 0
+            const relevanceB = b.relevance || 0
+            return relevanceB - relevanceA
+          })
+
+          const RELEVANCE_THRESHOLD = 0.3
+          const relevantResults = sortedResults.filter(r => (r.relevance || 0) >= RELEVANCE_THRESHOLD)
+
           setApiResults(relevantResults)
           setWebResults([])
         }
       } catch (err) {
         console.error("Search error:", err)
         setError("検索中にエラーが発生しました。バックエンドが起動しているか確認してください。")
-        // エラー時はローカルデータにフォールバック
         setApiResults([])
+        setWebResults([])
       } finally {
         setIsLoading(false)
       }
@@ -287,6 +365,53 @@ export function KnowledgeList() {
 
     return items
   }, [activeFilter, activeSort])
+
+  // ページネーション計算
+  const totalPages = Math.ceil(filteredAndSortedItems.length / ITEMS_PER_PAGE)
+  const startIndex = (currentPage - 1) * ITEMS_PER_PAGE
+  const endIndex = startIndex + ITEMS_PER_PAGE
+  const paginatedItems = filteredAndSortedItems.slice(startIndex, endIndex)
+
+  // ページ変更ハンドラー
+  const handlePageChange = useCallback((page: number) => {
+    const params = new URLSearchParams(searchParams.toString())
+    if (page === 1) {
+      params.delete("page")
+    } else {
+      params.set("page", page.toString())
+    }
+    const queryString = params.toString()
+    router.push(queryString ? `/?${queryString}` : "/")
+  }, [router, searchParams])
+
+  // ページ番号配列を生成
+  const getPageNumbers = () => {
+    const pages: (number | string)[] = []
+    const showEllipsis = totalPages > 7
+
+    if (!showEllipsis) {
+      for (let i = 1; i <= totalPages; i++) {
+        pages.push(i)
+      }
+    } else {
+      if (currentPage <= 4) {
+        for (let i = 1; i <= 5; i++) pages.push(i)
+        pages.push("...")
+        pages.push(totalPages)
+      } else if (currentPage >= totalPages - 3) {
+        pages.push(1)
+        pages.push("...")
+        for (let i = totalPages - 4; i <= totalPages; i++) pages.push(i)
+      } else {
+        pages.push(1)
+        pages.push("...")
+        for (let i = currentPage - 1; i <= currentPage + 1; i++) pages.push(i)
+        pages.push("...")
+        pages.push(totalPages)
+      }
+    }
+    return pages
+  }
 
   // ローディング表示
   if (isLoading) {
@@ -404,12 +529,12 @@ export function KnowledgeList() {
 
   return (
     <div className="space-y-0">
-      {filteredAndSortedItems.map((item, index) => (
+      {paginatedItems.map((item, index) => (
         <Link key={item.id} href={`/knowledge/${item.id}`}>
           <article
             className={cn(
               "flex gap-4 py-4 hover:bg-muted/50 transition-colors cursor-pointer px-2 -mx-2 rounded-lg",
-              index !== filteredAndSortedItems.length - 1 && "border-b border-border",
+              index !== paginatedItems.length - 1 && "border-b border-border",
             )}
           >
           {/* 統計情報 */}
@@ -528,28 +653,59 @@ export function KnowledgeList() {
       ))}
 
       {/* ページネーション */}
-      <div className="flex items-center justify-center gap-1 pt-6">
-        {[1, 2, 3, 4, 5].map((page) => (
+      {totalPages > 1 && (
+        <div className="flex items-center justify-center gap-1 pt-6">
+          {/* 前へボタン */}
           <button
-            key={page}
+            onClick={() => handlePageChange(currentPage - 1)}
+            disabled={currentPage === 1}
             className={cn(
-              "w-8 h-8 rounded text-sm font-medium transition-colors",
-              page === 1
-                ? "bg-primary text-primary-foreground"
+              "flex items-center gap-1 px-3 h-8 rounded text-sm font-medium transition-colors",
+              currentPage === 1
+                ? "text-muted-foreground/50 cursor-not-allowed"
                 : "text-muted-foreground hover:bg-muted hover:text-foreground",
             )}
           >
-            {page}
+            <ChevronLeft className="h-4 w-4" />
+            前へ
           </button>
-        ))}
-        <span className="px-2 text-muted-foreground">...</span>
-        <button className="w-8 h-8 rounded text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground">
-          32
-        </button>
-        <button className="px-3 h-8 rounded text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground">
-          次へ
-        </button>
-      </div>
+
+          {/* ページ番号 */}
+          {getPageNumbers().map((page, index) => (
+            typeof page === "number" ? (
+              <button
+                key={index}
+                onClick={() => handlePageChange(page)}
+                className={cn(
+                  "w-8 h-8 rounded text-sm font-medium transition-colors",
+                  page === currentPage
+                    ? "bg-primary text-primary-foreground"
+                    : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                )}
+              >
+                {page}
+              </button>
+            ) : (
+              <span key={index} className="px-2 text-muted-foreground">...</span>
+            )
+          ))}
+
+          {/* 次へボタン */}
+          <button
+            onClick={() => handlePageChange(currentPage + 1)}
+            disabled={currentPage === totalPages}
+            className={cn(
+              "flex items-center gap-1 px-3 h-8 rounded text-sm font-medium transition-colors",
+              currentPage === totalPages
+                ? "text-muted-foreground/50 cursor-not-allowed"
+                : "text-muted-foreground hover:bg-muted hover:text-foreground",
+            )}
+          >
+            次へ
+            <ChevronRight className="h-4 w-4" />
+          </button>
+        </div>
+      )}
     </div>
   )
 }

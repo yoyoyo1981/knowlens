@@ -16,13 +16,14 @@ import {
   Loader2,
   X,
   LinkIcon,
+  Globe,
 } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
-import { askQuestion } from "@/lib/api"
+import { askQuestion, askWeb } from "@/lib/api"
 
 const reminders = [
   {
@@ -48,12 +49,20 @@ const reminders = [
 const popularTags = [
   { name: "Entra ID", count: 42 },
   { name: "Intune", count: 38 },
-  { name: "条件付きアクセス", count: 28 },
   { name: "Azure", count: 45 },
+  { name: "Microsoft 365", count: 35 },
+  { name: "SharePoint", count: 28 },
+  { name: "Teams", count: 32 },
+  { name: "Power Platform", count: 24 },
+  { name: "Defender", count: 22 },
+  { name: "Copilot", count: 30 },
+  { name: "Exchange", count: 18 },
+  { name: "OneDrive", count: 15 },
+  { name: "Windows", count: 40 },
   { name: "セキュリティ", count: 32 },
   { name: "初心者向け", count: 56 },
-  { name: "MFA", count: 21 },
-  { name: "SSO", count: 18 },
+  { name: "AWS", count: 25 },
+  { name: "Google Cloud", count: 20 },
 ]
 
 const trendingTopics = [
@@ -79,6 +88,8 @@ export function Sidebar() {
   const [aiSources, setAiSources] = useState<{ filename: string }[]>([])
   const [isAiLoading, setIsAiLoading] = useState(false)
   const [aiError, setAiError] = useState<string | null>(null)
+  const [useWebSearch, setUseWebSearch] = useState(true) // デフォルトでWeb検索を使用
+  const [loadingProgress, setLoadingProgress] = useState(0)
 
   const current = reminders[currentIndex]
 
@@ -94,16 +105,37 @@ export function Sidebar() {
     setAiError(null)
     setAiAnswer("")
     setAiSources([])
+    setLoadingProgress(0)
+
+    // プログレス表示用のインターバル
+    const progressInterval = setInterval(() => {
+      setLoadingProgress(prev => {
+        if (prev >= 90) return prev
+        return prev + Math.random() * 10
+      })
+    }, 500)
 
     try {
-      const response = await askQuestion(aiQuestion, true)
+      // Web検索を優先使用するか選択
+      const response = useWebSearch
+        ? await askWeb(aiQuestion, true)
+        : await askQuestion(aiQuestion, true)
+
+      setLoadingProgress(100)
       setAiAnswer(response.answer)
       setAiSources(response.sources || [])
     } catch (err) {
       console.error("AI question error:", err)
-      setAiError("回答の取得に失敗しました。バックエンドが起動しているか確認してください。")
+      const errorMessage = err instanceof Error ? err.message : "不明なエラー"
+      if (errorMessage.includes("タイムアウト")) {
+        setAiError("リクエストがタイムアウトしました。もう一度お試しください。")
+      } else {
+        setAiError("回答の取得に失敗しました。バックエンドが起動しているか確認してください。")
+      }
     } finally {
+      clearInterval(progressInterval)
       setIsAiLoading(false)
+      setLoadingProgress(0)
     }
   }
 
@@ -139,6 +171,21 @@ export function Sidebar() {
             </div>
             <div className="p-4 flex-1 overflow-y-auto">
               <div className="space-y-4">
+                {/* Web検索トグル */}
+                <div className="flex items-center justify-between text-sm">
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={useWebSearch}
+                      onChange={(e) => setUseWebSearch(e.target.checked)}
+                      className="rounded border-border"
+                      disabled={isAiLoading}
+                    />
+                    <Globe className="h-4 w-4 text-blue-500" />
+                    <span className="text-muted-foreground">Web検索を使用（推奨）</span>
+                  </label>
+                </div>
+
                 <div className="flex gap-2">
                   <Input
                     type="text"
@@ -155,9 +202,19 @@ export function Sidebar() {
                 </div>
 
                 {isAiLoading && (
-                  <div className="flex items-center justify-center py-8">
-                    <Loader2 className="h-8 w-8 animate-spin text-primary" />
-                    <span className="ml-2 text-muted-foreground">回答を生成中...</span>
+                  <div className="space-y-3 py-4">
+                    <div className="flex items-center justify-center gap-2">
+                      <Loader2 className="h-6 w-6 animate-spin text-primary" />
+                      <span className="text-muted-foreground">
+                        {useWebSearch ? "Web検索中..." : "回答を生成中..."}
+                      </span>
+                    </div>
+                    <div className="w-full bg-muted rounded-full h-2">
+                      <div
+                        className="bg-primary h-2 rounded-full transition-all duration-300"
+                        style={{ width: `${loadingProgress}%` }}
+                      />
+                    </div>
                   </div>
                 )}
 
