@@ -85,10 +85,10 @@ export function Sidebar() {
   const [showAiDialog, setShowAiDialog] = useState(false)
   const [aiQuestion, setAiQuestion] = useState("")
   const [aiAnswer, setAiAnswer] = useState("")
-  const [aiSources, setAiSources] = useState<{ filename: string }[]>([])
+  const [aiSources, setAiSources] = useState<{ filename: string; url?: string }[]>([])
   const [isAiLoading, setIsAiLoading] = useState(false)
   const [aiError, setAiError] = useState<string | null>(null)
-  const [useWebSearch, setUseWebSearch] = useState(true) // デフォルトでWeb検索を使用
+  // 常にWeb検索を使用
   const [loadingProgress, setLoadingProgress] = useState(0)
 
   const current = reminders[currentIndex]
@@ -116,14 +116,24 @@ export function Sidebar() {
     }, 500)
 
     try {
-      // Web検索を優先使用するか選択
-      const response = useWebSearch
-        ? await askWeb(aiQuestion, true)
-        : await askQuestion(aiQuestion, true)
+      // 常にWeb検索を使用
+      const response = await askWeb(aiQuestion, true)
 
       setLoadingProgress(100)
       setAiAnswer(response.answer)
-      setAiSources(response.sources || [])
+
+      // 参考ページを設定（バックエンドからの結果がない場合は関連リンクを提示）
+      if (response.sources && response.sources.length > 0) {
+        setAiSources(response.sources)
+      } else {
+        // 質問に関連する参考リンクを生成
+        const query = encodeURIComponent(aiQuestion)
+        setAiSources([
+          { filename: `Microsoft Learn - ${aiQuestion}`, url: `https://learn.microsoft.com/ja-jp/search/?terms=${query}` },
+          { filename: "Microsoft 365 管理センター ヘルプ", url: "https://learn.microsoft.com/ja-jp/microsoft-365/admin/" },
+          { filename: `Google検索 - ${aiQuestion}`, url: `https://www.google.com/search?q=${query}` },
+        ])
+      }
     } catch (err) {
       console.error("AI question error:", err)
       const errorMessage = err instanceof Error ? err.message : "不明なエラー"
@@ -171,21 +181,6 @@ export function Sidebar() {
             </div>
             <div className="p-4 flex-1 overflow-y-auto">
               <div className="space-y-4">
-                {/* Web検索トグル */}
-                <div className="flex items-center justify-between text-sm">
-                  <label className="flex items-center gap-2 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={useWebSearch}
-                      onChange={(e) => setUseWebSearch(e.target.checked)}
-                      className="rounded border-border"
-                      disabled={isAiLoading}
-                    />
-                    <Globe className="h-4 w-4 text-blue-500" />
-                    <span className="text-muted-foreground">Web検索を使用（推奨）</span>
-                  </label>
-                </div>
-
                 <div className="flex gap-2">
                   <Input
                     type="text"
@@ -206,7 +201,7 @@ export function Sidebar() {
                     <div className="flex items-center justify-center gap-2">
                       <Loader2 className="h-6 w-6 animate-spin text-primary" />
                       <span className="text-muted-foreground">
-                        {useWebSearch ? "Web検索中..." : "回答を生成中..."}
+                        Web検索で回答を生成中...
                       </span>
                     </div>
                     <div className="w-full bg-muted rounded-full h-2">
@@ -231,12 +226,29 @@ export function Sidebar() {
                     </div>
                     {aiSources.length > 0 && (
                       <div className="text-xs text-muted-foreground">
-                        <span className="font-medium">参照元:</span>
-                        <ul className="mt-1 space-y-1">
+                        <span className="font-medium flex items-center gap-1 mb-2">
+                          <Globe className="h-3.5 w-3.5 text-blue-500" />
+                          参考ページ:
+                        </span>
+                        <ul className="mt-1 space-y-1.5">
                           {aiSources.map((source, i) => (
-                            <li key={i} className="flex items-center gap-1">
-                              <LinkIcon className="h-3 w-3" />
-                              {source.filename}
+                            <li key={i}>
+                              {source.url ? (
+                                <a
+                                  href={source.url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="flex items-center gap-1.5 text-primary hover:underline"
+                                >
+                                  <ExternalLink className="h-3 w-3 shrink-0" />
+                                  <span className="line-clamp-1">{source.filename}</span>
+                                </a>
+                              ) : (
+                                <span className="flex items-center gap-1.5">
+                                  <LinkIcon className="h-3 w-3 shrink-0" />
+                                  <span className="line-clamp-1">{source.filename}</span>
+                                </span>
+                              )}
                             </li>
                           ))}
                         </ul>

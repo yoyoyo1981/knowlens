@@ -501,17 +501,55 @@ export function KnowledgeList() {
       )
     }
 
-    // 結果なし
+    // 結果が見つからない場合は関連リンクを表示
+    const query = encodeURIComponent(searchQuery)
+    const fallbackLinks = [
+      { title: `Microsoft Learn で「${searchQuery}」を検索`, url: `https://learn.microsoft.com/ja-jp/search/?terms=${query}`, description: "Microsoft公式ドキュメント" },
+      { title: `Microsoft 365 管理センター ヘルプ`, url: "https://learn.microsoft.com/ja-jp/microsoft-365/admin/", description: "M365管理に関する公式ガイド" },
+      { title: `Azure ドキュメント`, url: `https://learn.microsoft.com/ja-jp/azure/search/?terms=${query}`, description: "Azureサービスの公式ドキュメント" },
+      { title: `Googleで「${searchQuery}」を検索`, url: `https://www.google.com/search?q=${query}+Microsoft`, description: "より広範な検索結果" },
+    ]
+
     return (
-      <div className="text-center py-12">
-        <p className="text-muted-foreground">
-          {error || `「${searchQuery}」に一致する結果が見つかりませんでした`}
-        </p>
+      <div className="space-y-4">
+        <div className="mb-4 text-sm text-muted-foreground">
+          「{searchQuery}」の検索結果は見つかりませんでしたが、以下の参考リンクをご確認ください。
+        </div>
         {error && (
-          <p className="text-sm text-muted-foreground mt-2">
-            ヒント: バックエンドサーバーが起動しているか確認してください（http://localhost:8000）
-          </p>
+          <div className="p-3 rounded-lg bg-warning/10 text-warning text-sm mb-4">
+            注: バックエンドサーバーへの接続に問題が発生しています。
+          </div>
         )}
+        <div className="space-y-0">
+          {fallbackLinks.map((link, index) => (
+            <a
+              key={index}
+              href={link.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={cn(
+                "block py-4 hover:bg-muted/50 transition-colors cursor-pointer px-2 -mx-2 rounded-lg",
+                index !== fallbackLinks.length - 1 && "border-b border-border",
+              )}
+            >
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-2 mb-1">
+                  <Globe className="h-4 w-4 text-blue-500" />
+                  <Badge variant="outline" className="text-xs">参考リンク</Badge>
+                </div>
+                <h3 className="text-base font-medium text-primary hover:text-primary/80 line-clamp-2 leading-snug mb-1">
+                  {link.title}
+                </h3>
+                <p className="text-sm text-muted-foreground mb-2">
+                  {link.description}
+                </p>
+                <p className="text-xs text-blue-500 truncate">
+                  {link.url}
+                </p>
+              </div>
+            </a>
+          ))}
+        </div>
       </div>
     )
   }
