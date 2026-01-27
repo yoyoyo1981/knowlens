@@ -1,0 +1,61 @@
+{
+  "categories": {
+    "security": {
+      "name": "セキュリティ関連",
+      "urls": {
+        "Defender for Endpoint": "https://learn.microsoft.com/ja-jp/defender-endpoint/",
+        "Defender for Office 365": "https://learn.microsoft.com/ja-jp/defender-office-365/",
+        "Defender for Identity": "https://learn.microsoft.com/ja-jp/defender-for-identity/",
+        "Defender for Cloud Apps": "https://learn.microsoft.com/ja-jp/defender-cloud-apps/",
+        "Defender for Cloud": "https://learn.microsoft.com/ja-jp/azure/defender-for-cloud/",
+        "Microsoft Sentinel": "https://learn.microsoft.com/ja-jp/azure/sentinel/",
+        "Microsoft Purview": "https://learn.microsoft.com/ja-jp/purview/"
+      }
+    },
+    "ai_copilot": {
+      "name": "AI・Copilot関連",
+      "urls": {
+        "Microsoft Copilot": "https://learn.microsoft.com/ja-jp/copilot/",
+        "Copilot for Microsoft 365": "https://learn.microsoft.com/ja-jp/copilot/microsoft365/",
+        "Azure OpenAI Service": "https://learn.microsoft.com/ja-jp/azure/ai-services/openai/",
+        "Azure AI Services": "https://learn.microsoft.com/ja-jp/azure/ai-services/"
+      }
+    },
+    "identity": {
+      "name": "ID・アクセス管理",
+      "urls": {
+        "Entra ID": "https://learn.microsoft.com/ja-jp/entra/identity/",
+        "Entra 条件付きアクセス": "https://learn.microsoft.com/ja-jp/entra/identity/conditional-access/",
+        "Entra ID Protection": "https://learn.microsoft.com/ja-jp/entra/id-protection/"
+      }
+    },
+    "device_management": {
+      "name": "デバイス管理",
+      "urls": {
+        "Intune": "https://learn.microsoft.com/ja-jp/mem/intune/",
+        "Autopilot": "https://learn.microsoft.com/ja-jp/autopilot/",
+        "Windows 365": "https://learn.microsoft.com/ja-jp/windows-365/"
+      }
+    },
+    "collaboration": {
+      "name": "コラボレーション",
+      "urls": {
+        "Microsoft 365": "https://learn.microsoft.com/ja-jp/microsoft-365/",
+        "Microsoft Teams": "https://learn.microsoft.com/ja-jp/microsoftteams/",
+        "SharePoint": "https://learn.microsoft.com/ja-jp/sharepoint/",
+        "Exchange Online": "https://learn.microsoft.com/ja-jp/exchange/exchange-online",
+        "Power Platform": "https://learn.microsoft.com/ja-jp/power-platform/"
+      }
+    },
+    "azure_infra": {
+      "name": "Azure インフラ",
+      "urls": {
+        "Azure 基礎": "https://learn.microsoft.com/ja-jp/azure/",
+        "Azure Virtual Network": "https://learn.microsoft.com/ja-jp/azure/virtual-network/",
+        "Azure AD B2C": "https://learn.microsoft.com/ja-jp/azure/active-directory-b2c/"
+      }
+    }
+  },
+  "default_max_pages": 5,
+  "rate_limit_seconds": 1
+}

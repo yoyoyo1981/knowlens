@@ -1,0 +1,64 @@
+{
+  "categories": {
+    "Microsoft 365": {
+      "target_count": 30,
+      "description": "Microsoft 365関連の用語",
+      "sample_terms": [
+        "Teams",
+        "SharePoint",
+        "OneDrive",
+        "Outlook",
+        "Exchange Online"
+      ]
+    },
+    "Azure": {
+      "target_count": 40,
+      "description": "Azure クラウドサービス関連の用語",
+      "sample_terms": [
+        "Azure Portal",
+        "ARM",
+        "VNet",
+        "Blob Storage",
+        "App Service"
+      ]
+    },
+    "Security": {
+      "target_count": 30,
+      "description": "セキュリティ関連の用語",
+      "sample_terms": [
+        "MFA",
+        "SSO",
+        "RBAC",
+        "DLP",
+        "SIEM"
+      ]
+    },
+    "Networking": {
+      "target_count": 20,
+      "description": "ネットワーク関連の用語",
+      "sample_terms": [
+        "VPN",
+        "DNS",
+        "Load Balancer",
+        "CDN",
+        "Firewall"
+      ]
+    },
+    "Infrastructure": {
+      "target_count": 20,
+      "description": "インフラ・基盤関連の用語",
+      "sample_terms": [
+        "VM",
+        "Container",
+        "Kubernetes",
+        "IaC",
+        "CI/CD"
+      ]
+    }
+  },
+  "output_formats": [
+    "json",
+    "python"
+  ],
+  "default_provider": "groq"
+}
